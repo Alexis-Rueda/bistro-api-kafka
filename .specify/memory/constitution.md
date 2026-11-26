@@ -1,50 +1,101 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+<!--
+Sync Impact Report
+- Version change: scaffold (unratified) → 1.0.0
+- Modified principles: none (initial ratification from template scaffold)
+- Added sections:
+  - Core Principles: I. Calidad del Código y Diseño por Capas
+  - Core Principles: II. Monolito Modular
+  - Core Principles: III. Convenciones de Código y API
+  - Core Principles: IV. Convenciones de Repositorio
+  - Stack Tecnológico
+  - Flujo de Desarrollo
+  - Governance
+- Removed sections: none (template placeholders all replaced)
+- Added templates' unfilled slots: none
+- TODOs deferred: none
+-->
+
+# Bistro Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Calidad del Código y Diseño por Capas
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+- Todo el código MUST aplicar SOLID y clean code: responsabilidades únicas,
+  baja acoplamiento, alta cohesión y funciones pequeñas.
+- La lógica MUST separarse por capas: `controller` (HTTP), `service` (reglas de
+  negocio) y `repository` (acceso a datos). Ninguna capa MUST saltarse a otra.
+- El manejo de errores MUST ser global, mediante `@RestControllerAdvice` y
+  `ProblemDetail` (RFC 7807). Las respuestas de error MUST ser consistentes.
+- Toda entrada de datos MUST validarse con Bean Validation en los DTOs, antes de
+  llegar a la capa de servicio.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+Razón: separar responsabilidades y centralizar errores hace el código
+testable, mantenible y con contratos de error predecibles para el cliente.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### II. Monolito Modular
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+- El proyecto MUST ser un monolito modular: un solo deployable con módulos
+  con fronteras fuertes.
+- Los módulos MUST organizarse como sub-packages: `reservations`, `tables`,
+  `notifications`.
+- Cada módulo MUST poseer su propio dominio, su repositorio y sus interfaces
+  públicas. Un módulo MUST NOT acceder al interior de otro módulo; la
+  comunicación MUST hacerse solo por sus interfaces públicas.
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+Razón: fronteras fuertes permiten evolucionar cada módulo de forma
+independiente dentro de un único deployable.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### III. Convenciones de Código y API
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+- Identificadores, clases y métodos MUST estar en inglés.
+- Comentarios, logs, mensajes de excepción y textos al cliente MUST estar en
+  español.
+- Los endpoints MUST versionarse bajo `/api/v1/`.
+- Las APIs MUST usar DTOs para request y response; las entidades JPA MUST NOT
+  exponerse nunca al exterior.
+- El mapeo entre entidades y DTOs MUST realizarse con MapStruct.
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+Razón: convenciones uniformes reducen fricción de lectura y evitan fugas de
+detalles de persistencia a los consumidores.
+
+### IV. Convenciones de Repositorio
+
+- Los commits MUST seguir el formato `clase-NN-slug`.
+- El repositorio MUST mantener un `README.md` con instrucciones para arrancar
+  el proyecto.
+
+Razón: historial de commits legible y arranque documentado minimizan el coste
+de onboarding y de revisión.
+
+## Stack Tecnológico
+
+- Stack adoptado: Spring Boot, Kafka, MapStruct y Bean Validation.
+- Cualquier cambio de stack MUST proponerse como enmienda a la constitución
+  antes de su adopción.
+- Dependencias nuevas MUST justificarse frente a lo ya disponible en el stack.
+
+## Flujo de Desarrollo
+
+- Cada cambio MUST respetar los principios anteriores: capas respetadas,
+  validación en DTOs, errores via `ProblemDetail`, DTOs + MapStruct, endpoints
+  versionados.
+- Los Pull Requests MUST verificarse contra esta constitución (formato de
+  commit, idioma, exposición de entidades, fronteras de módulos).
+- La complejidad añadida MUST justificarse; se prefiere la solución más simple
+  que cumpla el requisito.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+- Esta constitución suprema sobre cualquier otra práctica o convención del
+  proyecto en caso de conflicto.
+- Enmiendas: editar `.specify/memory/constitution.md`, incrementar
+  `CONSTITUTION_VERSION` según semver (MAJOR: principios eliminados o
+  redefinidos de forma incompatible; MINOR: principio/sección nuevo o expansión
+  material; PATCH: clarificaciones y correcciones de redacción) y actualizar
+  `LAST_AMENDED_DATE`. Cada enmienda MUST incluir reporte de impacto.
+- Revisión de cumplimiento: toda revisión de código MUST comprobar el
+  cumplimiento de los principios; los desvíos MUST justificarse o corregirse
+  antes de fusionar.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 1.0.0 | **Ratified**: 2026-11-26 | **Last Amended**: 2026-11-26
