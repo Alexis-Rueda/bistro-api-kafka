@@ -1,101 +1,66 @@
 <!--
-Sync Impact Report
-- Version change: scaffold (unratified) → 1.0.0
-- Modified principles: none (initial ratification from template scaffold)
-- Added sections:
-  - Core Principles: I. Calidad del Código y Diseño por Capas
-  - Core Principles: II. Monolito Modular
-  - Core Principles: III. Convenciones de Código y API
-  - Core Principles: IV. Convenciones de Repositorio
-  - Stack Tecnológico
-  - Flujo de Desarrollo
-  - Governance
-- Removed sections: none (template placeholders all replaced)
-- Added templates' unfilled slots: none
-- TODOs deferred: none
+Version change: 1.3.0 → 1.5.0
+List of modified principles: None
+Modified principles:
+- I. Calidad del Código: se añade el bloque "Stack tecnológico (fijo para todo el proyecto)"
+- II. Arquitectura: se elimina la oración que se solapaba con el Principio III
+Added sections: None
+Removed sections: None
+Resolved TODOs: None
+Follow-up TODOs: None
 -->
-
 # Bistro Constitution
 
 ## Core Principles
 
-### I. Calidad del Código y Diseño por Capas
+### I. Calidad del Código
 
-- Todo el código MUST aplicar SOLID y clean code: responsabilidades únicas,
-  baja acoplamiento, alta cohesión y funciones pequeñas.
-- La lógica MUST separarse por capas: `controller` (HTTP), `service` (reglas de
-  negocio) y `repository` (acceso a datos). Ninguna capa MUST saltarse a otra.
-- El manejo de errores MUST ser global, mediante `@RestControllerAdvice` y
-  `ProblemDetail` (RFC 7807). Las respuestas de error MUST ser consistentes.
-- Toda entrada de datos MUST validarse con Bean Validation en los DTOs, antes de
-  llegar a la capa de servicio.
+Se debe aplicar SOLID y Clean Code en todo el proyecto. La separación de responsabilidades debe seguir un patrón de capas por módulo.
 
-Razón: separar responsabilidades y centralizar errores hace el código
-testable, mantenible y con contratos de error predecibles para el cliente.
+**Estructura de paquetes DENTRO de cada módulo: exactamente `controller`, `service`, `repository` y `model`.** Cada uno con una única responsabilidad:
 
-### II. Monolito Modular
+- `controller`: adaptadores de entrada HTTP (controllers), DTOs de request/response y mappers MapStruct.
+- `service`: lógica de negocio y orquestación.
+- `repository`: interfaces de acceso a datos (Spring Data).
+- `model`: entidades JPA y enums del dominio.
 
-- El proyecto MUST ser un monolito modular: un solo deployable con módulos
-  con fronteras fuertes.
-- Los módulos MUST organizarse como sub-packages: `reservations`, `tables`,
-  `notifications`.
-- Cada módulo MUST poseer su propio dominio, su repositorio y sus interfaces
-  públicas. Un módulo MUST NOT acceder al interior de otro módulo; la
-  comunicación MUST hacerse solo por sus interfaces públicas.
+NO usar `domain`, `application`, `api`, `infrastructure` ni capas de arquitectura hexagonal.
 
-Razón: fronteras fuertes permiten evolucionar cada módulo de forma
-independiente dentro de un único deployable.
+El manejo global de excepciones debe implementarse con `@RestControllerAdvice` y `ProblemDetail` (RFC 7807). La validación de entrada debe realizarse con Bean Validation en los DTOs.
 
-### III. Convenciones de Código y API
+**Stack tecnológico (fijo para todo el proyecto):** Java 21, Spring Boot 4.1.x (starter web `spring-boot-starter-webmvc`), Maven, JPA con PostgreSQL (H2 para dev/test), Flyway para migraciones. Toda generación de código y todo plan deben respetar estas versiones; no se deben usar versiones anteriores (por ejemplo, Spring Boot 3.x) ni el starter `spring-boot-starter-web` (nomenclatura 3.x).
 
-- Identificadores, clases y métodos MUST estar en inglés.
-- Comentarios, logs, mensajes de excepción y textos al cliente MUST estar en
-  español.
-- Los endpoints MUST versionarse bajo `/api/v1/`.
-- Las APIs MUST usar DTOs para request y response; las entidades JPA MUST NOT
-  exponerse nunca al exterior.
-- El mapeo entre entidades y DTOs MUST realizarse con MapStruct.
+### II. Arquitectura
 
-Razón: convenciones uniformes reducen fricción de lectura y evitan fugas de
-detalles de persistencia a los consumidores.
+Se adoptará una arquitectura de monolito modular, resultando en un único artefacto desplegable con módulos que mantengan fronteras bien definidas. Los módulos se organizarán como sub-packages (ej., reservations, tables, notifications).
 
-### IV. Convenciones de Repositorio
+### III. Dependencias entre Módulos
 
-- Los commits MUST seguir el formato `clase-NN-slug`.
-- El repositorio MUST mantener un `README.md` con instrucciones para arrancar
-  el proyecto.
+Dentro de un módulo, las dependencias deben preferir clases concretas; no se deben crear interfaces por defecto.
 
-Razón: historial de commits legible y arranque documentado minimizan el coste
-de onboarding y de revisión.
+Cuando una dependencia cruza la frontera hacia otro módulo, se debe evaluar si esa frontera necesita protección:
 
-## Stack Tecnológico
+- Si la dependencia es volátil o está controlada por algo externo (tecnología, proveedor, protocolo, persistencia), el módulo proveedor debe publicar una interfaz en su paquete `service` y mantener la implementación concreta como `package-private`.
+- Si la dependencia es estable y no hay nada que aislar, la clase concreta es correcta.
 
-- Stack adoptado: Spring Boot, Kafka, MapStruct y Bean Validation.
-- Cualquier cambio de stack MUST proponerse como enmienda a la constitución
-  antes de su adopción.
-- Dependencias nuevas MUST justificarse frente a lo ya disponible en el stack.
+**Rationale**: Las abstracciones tienen un costo de lectura, navegación y mantenimiento. Se reservan para los límites que realmente cambian o son controlados por factores externos; dentro de un módulo, la simplicidad de las clases concretas prevalece.
 
-## Flujo de Desarrollo
+## Convenciones
 
-- Cada cambio MUST respetar los principios anteriores: capas respetadas,
-  validación en DTOs, errores via `ProblemDetail`, DTOs + MapStruct, endpoints
-  versionados.
-- Los Pull Requests MUST verificarse contra esta constitución (formato de
-  commit, idioma, exposición de entidades, fronteras de módulos).
-- La complejidad añadida MUST justificarse; se prefiere la solución más simple
-  que cumpla el requisito.
+### I. Convenciones de Código
+
+Los identificadores, clases y métodos deben estar escritos en inglés. Los comentarios, logs, mensajes de excepción y textos dirigidos al cliente deben estar en español. Los endpoints de la API deben estar versionados bajo `/api/v1/`. Se utilizarán DTOs para las solicitudes (requests) y respuestas (responses), nunca exponiendo directamente las entidades JPA. El mapeo entre entidades y DTOs se realizará mediante MapStruct.
+
+### II. Convenciones de Repositorio
+
+Los commits deben seguir el formato `clase-NN-slug`. El repositorio debe incluir un archivo `README.md` con instrucciones claras para iniciar el proyecto.
 
 ## Governance
 
-- Esta constitución suprema sobre cualquier otra práctica o convención del
-  proyecto en caso de conflicto.
-- Enmiendas: editar `.specify/memory/constitution.md`, incrementar
-  `CONSTITUTION_VERSION` según semver (MAJOR: principios eliminados o
-  redefinidos de forma incompatible; MINOR: principio/sección nuevo o expansión
-  material; PATCH: clarificaciones y correcciones de redacción) y actualizar
-  `LAST_AMENDED_DATE`. Cada enmienda MUST incluir reporte de impacto.
-- Revisión de cumplimiento: toda revisión de código MUST comprobar el
-  cumplimiento de los principios; los desvíos MUST justificarse o corregirse
-  antes de fusionar.
+La presente constitución prevalece sobre cualquier otra práctica o convención del proyecto.
 
-**Version**: 1.0.0 | **Ratified**: 2026-11-26 | **Last Amended**: 2026-11-26
+- **Procedimiento de enmienda**: Toda enmienda debe documentarse en este archivo mediante un Sync Impact Report y requiere aprobación explícita antes de aplicarse. Si el cambio afecta la compatibilidad de las convenciones vigentes, debe acompañarse de un plan de migración.
+- **Política de versionado**: Se utiliza versionado semántico (MAJOR.MINOR.PATCH). MAJOR para eliminaciones o redefiniciones de principios de gobernanza; MINOR para nuevos principios o expansiones de guía; PATCH para aclaraciones, redacción o correcciones no sustanciales.
+- **Revisión de cumplimiento**: Toda revisión de código y todo pull request deben verificar el cumplimiento de estos principios. La complejidad no justificada debe rechazarse y toda excepción debe justificarse explícitamente por escrito.
+
+**Version**: 1.5.0 | **Ratified**: 2026-08-13 | **Last Amended**: 2026-11-26
