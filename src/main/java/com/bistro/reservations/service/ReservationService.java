@@ -4,10 +4,7 @@ import com.bistro.reservations.controller.ReservationMapper;
 import com.bistro.reservations.controller.ReservationRequest;
 import com.bistro.reservations.controller.ReservationResponse;
 import com.bistro.reservations.controller.ReservationStatusResponse;
-import com.bistro.reservations.model.Reservation;
-import com.bistro.reservations.model.ReservationConfirmed;
-import com.bistro.reservations.model.ReservationCreated;
-import com.bistro.reservations.model.ReservationStatus;
+import com.bistro.reservations.model.*;
 import com.bistro.reservations.repository.ReservationRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -54,6 +51,29 @@ public class ReservationService {
 
         kafkaTemplate.send("reservation-confirmed", String.valueOf(reservation.getId()), confirmed);
 
+    }
+
+    @Transactional
+    public void reject(Long reservationId, String reason){
+        Reservation reservation = reservationRepository.findById(reservationId)
+                .orElseThrow(() -> new IllegalStateException(
+                        "Reserva no encontrada: " + reservationId));
+
+        reservation.setStatus(ReservationStatus.REJECTED);
+        reservationRepository.save(reservation);
+
+        log.info("Reserva {} REJECTED: {}",
+                reservation.getReservationCode(), reason);
+
+        ReservationRejected rejected = new ReservationRejected(
+                reservation.getId(),
+                reservation.getReservationCode(),
+                reservation.getCustomerEmail(),
+                reason,
+                LocalDateTime.now());
+
+        kafkaTemplate.send("reservation-rejected",
+                String.valueOf(reservation.getId()), rejected);
     }
 
     @Transactional

@@ -2,6 +2,7 @@ package com.bistro.tables.service;
 
 import com.bistro.reservations.model.ReservationCreated;
 import com.bistro.tables.model.TableAssigned;
+import com.bistro.tables.model.TableUnavailable;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -41,6 +42,12 @@ public class ReservationCreatedListener {
                     log.info("Reserva {} → sin mesa para {} personas",
                             event.reservationId(), event.partySize());
 
+                    TableUnavailable unavailable = new TableUnavailable(
+                            event.reservationId(),
+                            "Sin mesa disponible para " + event.partySize() + " personas",
+                            LocalDateTime.now()
+                    );
+                    kafkaTemplate.send("table-unavailable", String.valueOf(event.reservationId()), unavailable);
                 });
     }
 }
