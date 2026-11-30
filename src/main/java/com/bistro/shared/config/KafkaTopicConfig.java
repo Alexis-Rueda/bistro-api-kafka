@@ -15,4 +15,12 @@ public class KafkaTopicConfig {
                 .replicas(1)
                 .build();
     }
+
+    @Bean
+    public NewTopic tableAssignedTopic(){
+        return TopicBuilder.name("table-assigned")
+                .partitions(3)
+                .replicas(1)
+                .build();
+    }
 }
