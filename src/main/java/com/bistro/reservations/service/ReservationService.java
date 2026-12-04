@@ -1,9 +1,13 @@
 package com.bistro.reservations.service;
 
+import com.bistro.reservations.ReservationNotFoundException;
 import com.bistro.reservations.controller.ReservationMapper;
 import com.bistro.reservations.controller.ReservationRequest;
 import com.bistro.reservations.controller.ReservationResponse;
 import com.bistro.reservations.controller.ReservationStatusResponse;
+import com.bistro.reservations.events.ReservationConfirmed;
+import com.bistro.reservations.events.ReservationCreated;
+import com.bistro.reservations.events.ReservationRejected;
 import com.bistro.reservations.model.*;
 import com.bistro.reservations.repository.ReservationRepository;
 import lombok.RequiredArgsConstructor;

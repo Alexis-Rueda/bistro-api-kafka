@@ -1,4 +1,4 @@
-package com.bistro.reservations.model;
+package com.bistro.reservations.events;
 
 import java.time.LocalDateTime;
 
