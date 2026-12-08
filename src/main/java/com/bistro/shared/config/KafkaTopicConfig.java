@@ -39,10 +39,18 @@ public class KafkaTopicConfig {
                 .replicas(1)
                 .build();
     }
-
     @Bean
     public NewTopic reservationRejectedTopic() {
         return TopicBuilder.name("reservation-rejected")
+                .partitions(3)
+                .replicas(1)
+                .build();
+    }
+
+    //"reservation-confirmed-dlt"
+    @Bean
+    public NewTopic reservationConfirmedDltTopic() {
+        return TopicBuilder.name("reservation-confirmed-dlt")
                 .partitions(3)
                 .replicas(1)
                 .build();
