@@ -18,7 +18,8 @@ public class NotificationListener {
     @KafkaHandler
     public void onConfirmed(ReservationConfirmed event){
         // throw new RuntimeException("Simulación de error para probar DLT");
-        notificationService.notifyConfirmed(event.customerEmail(), event.reservationCode(), event.tableNumber());
+        notificationService.notifyConfirmed(event.customerEmail(), event.customerName(),
+                                            event.reservationCode(), event.tableNumber());
     }
 
     @KafkaHandler
