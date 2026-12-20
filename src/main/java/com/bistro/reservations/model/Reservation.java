@@ -1,50 +1,55 @@
 package com.bistro.reservations.model;
 
-import jakarta.persistence.*;
+import com.bistro.reservations.eventstore.ReservationEvent;
 import lombok.*;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
-@Entity
-@Table(name = "reservations")
 @Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
 public class Reservation {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-
-    @Column(name = "reservation_code", nullable = false, unique = true)
     private String reservationCode;
-
-    @Column(name = "customer_name", nullable = false)
     private String customerName;
-
-    @Column(name = "customer_email", nullable = false)
     private String customerEmail;
-
-    @Column(name = "reservation_time", nullable = false)
     private LocalDateTime reservationTime;
-
-    @Column(name = "party_size", nullable = false)
     private Integer partySize;
-
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
     private ReservationStatus status;
-
-    @Column(name = "assigned_table_id")
     private Long assignedTableId;
+    private String tableNumber;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
+    private void apply(ReservationEvent event) {
 
-    @PrePersist
-    protected void onCreate() {
-        this.createdAt = LocalDateTime.now();
+        switch (event) {
+            case ReservationEvent.Created e -> {
+                this.id = e.reservationId();
+                this.reservationCode = e.reservationCode();
+                this.customerName = e.customerName();
+                this.customerEmail = e.customerEmail();
+                this.reservationTime = e.reservationTime();
+                this.partySize = e.partySize();
+                this.status = ReservationStatus.PENDING;
+            }
+            case ReservationEvent.Confirmed e -> {
+                this.assignedTableId = e.tableId();
+                this.tableNumber = e.tableNumber();
+                this.status = ReservationStatus.CONFIRMED;
+            }
+            case ReservationEvent.Rejected e -> {
+                this.status = ReservationStatus.REJECTED;
+            }
+            case ReservationEvent.Cancelled ignored -> {
+                this.status = ReservationStatus.CANCELLED;
+            }
+        }
+
     }
+
+    public static Reservation rebuild(List<ReservationEvent> events) {
+        Reservation reservation = new Reservation();
+        events.forEach(reservation::apply);
+        return reservation;
+    }
+
 }
