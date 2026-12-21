@@ -13,6 +13,8 @@ import com.bistro.reservations.model.*;
 import com.bistro.reservations.outbox.OutboxMessage;
 import com.bistro.reservations.outbox.OutboxRepository;
 import com.bistro.reservations.outbox.OutboxStatus;
+import com.bistro.reservations.query.ReservationView;
+import com.bistro.reservations.query.ReservationViewRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -23,6 +25,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -32,6 +35,8 @@ import java.util.UUID;
 public class ReservationService {
 
     private final ReservationEventStore eventStore;
+    private final ReservationViewRepository viewRepository;
+
     private final KafkaTemplate<String, Object> kafkaTemplate;
     private final ReservationMapper reservationMapper;
     private final ApplicationEventPublisher eventPublisher;
@@ -43,13 +48,13 @@ public class ReservationService {
 
         Reservation reservation = eventStore.load(reservationId);
 
-        if (reservation.getReservationCode() == null) {
-            throw new IllegalStateException("Reserva no encontrada: " + reservationId);
+        if(reservation.getReservationCode()==null){
+            throw new IllegalArgumentException("Reserva no encontrada: " + reservationId);
         }
 
         ReservationStatus previousStatus = reservation.getStatus();
 
-        eventStore.append(reservationId, reservation.getReservationCode(),
+        eventStore.append(reservationId,reservation.getReservationCode(),
                 new ReservationEvent.Confirmed(tableId, tableNumber));
 
         log.info("Reserva {} CONFIRMED con mesa {}",
@@ -81,11 +86,12 @@ public class ReservationService {
         Reservation reservation = eventStore.load(reservationId);
 
         if (reservation.getReservationCode() == null) {
-            throw new IllegalStateException("Reserva no encontrada: " + reservationId);
+            throw new IllegalArgumentException("Reserva no encontrada: " + reservationId);
         }
 
         ReservationStatus previousStatus = reservation.getStatus();
 
+        // append: agregamos el hecho "rechazada" (antes era setStatus + save)
         eventStore.append(reservationId, reservation.getReservationCode(),
                 new ReservationEvent.Rejected(reason));
 
@@ -156,12 +162,28 @@ public class ReservationService {
 
     @Transactional(readOnly = true)
     public ReservationStatusResponse getReservationStatus(String reservationCode) {
-        Reservation reservation = eventStore.loadByCode(reservationCode);
+        ReservationView view = viewRepository.findById(reservationCode)
+                .orElseThrow( () -> new ReservationNotFoundException(reservationCode));
 
-        if (reservation.getReservationCode() == null) {
-            throw new ReservationNotFoundException(reservationCode);
-        }
-        return reservationMapper.toStatusResponse(reservation);
+        return toStatusResponse(view);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ReservationStatusResponse> listReservations() {
+        return viewRepository.findAll().stream()
+                .map(this::toStatusResponse)
+                .toList();
+    }
+
+    private ReservationStatusResponse toStatusResponse(ReservationView view) {
+        return ReservationStatusResponse.builder()
+                .reservationCode(view.getReservationCode())
+                .status(view.getStatus())
+                .customerName(view.getCustomerName())
+                .reservationTime(view.getReservationTime())
+                .partySize(view.getPartySize())
+                .assignedTableId(view.getAssignedTableId())
+                .build();
     }
 
     private String generateUniqueReservationCode() {
@@ -176,17 +198,19 @@ public class ReservationService {
         Reservation reservation = eventStore.loadByCode(reservationCode);
 
         if (reservation.getReservationCode() == null) {
-            throw new IllegalStateException("Reserva no encontrada: " + reservationCode);
+            throw new IllegalArgumentException("Reserva no encontrada: " + reservationCode);
         }
 
         ReservationStatus previousStatus = reservation.getStatus();
 
-        if(previousStatus == ReservationStatus.REJECTED || previousStatus == ReservationStatus.CANCELLED){
-            throw  new IllegalStateException( "No se puede cancelar una reserva en estado " + previousStatus);
+        // la guarda de negocio se mantiene igual que antes
+        if (previousStatus == ReservationStatus.REJECTED || previousStatus == ReservationStatus.CANCELLED) {
+            throw new IllegalStateException("No se puede cancelar una reserva en estado " + previousStatus);
         }
 
-        eventStore.append(reservation.getId(), reservation.getReservationCode(),
-                new ReservationEvent.Cancelled());
+        // append: agregamos el hecho "cancelada" (antes era setStatus + save)
+        eventStore.append(reservation.getId(), reservationCode, new ReservationEvent.Cancelled());
+
 
         log.info("Reserva {} CANCELLED", reservation.getReservationCode());
 
