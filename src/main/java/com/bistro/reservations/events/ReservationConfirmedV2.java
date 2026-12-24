@@ -1,8 +1,11 @@
 package com.bistro.reservations.events;
 
+import org.springframework.modulith.events.Externalized;
+
 import java.time.LocalDateTime;
 
-public record ReservationConfirmedV2 (
+@Externalized("reservation-confirmed-v2::#{#this.reservationId()}")
+public record ReservationConfirmedV2(
         Long reservationId,
         String reservationCode,
         String customerEmail,

@@ -12,7 +12,6 @@ import com.bistro.reservations.repository.ReservationRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,7 +26,6 @@ import java.util.UUID;
 public class ReservationService {
 
     private final ReservationRepository reservationRepository;
-    private final KafkaTemplate<String, Object> kafkaTemplate;
     private final ReservationMapper reservationMapper;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -57,7 +55,7 @@ public class ReservationService {
                 reservation.getReservationTime(),
                 LocalDateTime.now());
 
-        kafkaTemplate.send("reservation-confirmed-v2", String.valueOf(reservation.getId()), confirmedV2);
+        eventPublisher.publishEvent(confirmedV2);
 
         eventPublisher.publishEvent(new ReservationStateChanged(
                 reservation.getId(),
@@ -90,8 +88,7 @@ public class ReservationService {
                 reason,
                 LocalDateTime.now());
 
-        kafkaTemplate.send("reservation-rejected",
-                String.valueOf(reservation.getId()), rejected);
+        eventPublisher.publishEvent(rejected);
 
         eventPublisher.publishEvent(new ReservationStateChanged(
                 reservation.getId(),
@@ -168,7 +165,7 @@ public class ReservationService {
                 reservation.getCustomerEmail(),
                 LocalDateTime.now());
 
-        kafkaTemplate.send("reservation-cancelled", String.valueOf(reservation.getId()), cancelled);
+        eventPublisher.publishEvent(cancelled);
 
         eventPublisher.publishEvent(new ReservationStateChanged(
                 reservation.getId(),
