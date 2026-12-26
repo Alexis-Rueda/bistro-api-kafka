@@ -1,7 +1,7 @@
 package com.bistro.tables.service;
 
-import com.bistro.reservations.events.ReservationCreated;
 import com.bistro.tables.events.TableAssigned;
+import com.bistro.tables.events.TableRequested;
 import com.bistro.tables.events.TableUnavailable;
 import com.bistro.tables.idempotency.ProcessedEvent;
 import com.bistro.tables.idempotency.ProcessedEventRepository;
@@ -23,7 +23,7 @@ public class ReservationCreatedListener {
     private final ProcessedEventRepository processedEventRepository;
 
     @ApplicationModuleListener
-    public void onReservationCreated(ReservationCreated event){
+    public void onReservationCreated(TableRequested event){
 
         if(processedEventRepository.existsById(event.reservationId())){
             log.info("Reserva {} ya procesada, se ignora el evento repetido",
@@ -43,7 +43,6 @@ public class ReservationCreatedListener {
                             LocalDateTime.now()
                     ));
 
-
                 },
 
                 () -> {
@@ -53,8 +52,7 @@ public class ReservationCreatedListener {
                     eventPublisher.publishEvent(new TableUnavailable(
                             event.reservationId(),
                             "Sin mesa disponible para " + event.partySize() + " personas",
-                            LocalDateTime.now()
-                    ));
+                            LocalDateTime.now()));
                 });
 
         processedEventRepository.save(new ProcessedEvent(event.reservationId()));
